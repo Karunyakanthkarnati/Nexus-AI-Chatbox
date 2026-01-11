@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus AI Pro | Neural Interface</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Import Marked for Markdown Parsing -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+        :root {
+            --gemini-gradient: linear-gradient(135deg, #4285f4 0%, #9b72cb 30%, #d96570 60%, #f4af54 100%);
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: #0e0e10;
+            color: #e2e8f0;
+        }
+
+        .mono { font-family: 'JetBrains Mono', monospace; }
+
+        .gemini-mesh {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: 
+                radial-gradient(circle at 0% 0%, rgba(66, 133, 244, 0.12) 0%, transparent 50%),
+                radial-gradient(circle at 100% 100%, rgba(217, 101, 112, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, rgba(155, 114, 203, 0.05) 0%, transparent 50%);
+            z-index: -1;
+        }
+
+        .ai-card {
+            position: relative;
+            background: rgba(30, 31, 32, 0.6);
+            backdrop-filter: blur(12px);
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .ai-border-glow::before {
+            content: "";
+            position: absolute;
+            inset: -1px;
+            border-radius: 25px;
+            padding: 1px;
+            background: var(--gemini-gradient);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            opacity: 0.3;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+        .thought-dot {
+            width: 4px; height: 4px; background: #8ab4f8; border-radius: 50%;
+            animation: pulse-dot 1.5s infinite ease-in-out;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        
+        /* Advanced Typography for Markdown */
+        .prose {
+            font-size: 0.95rem;
+            line-height: 1.7;
+            color: #cbd5e1;
+        }
+        .prose p { margin-bottom: 1em; }
+        .prose p:last-child { margin-bottom: 0; }
+        .prose h1, .prose h2, .prose h3 { color: #f8fafc; font-weight: 700; margin-top: 1.5em; margin-bottom: 0.75em; }
+        .prose h1 { font-size: 1.5em; }
+        .prose h2 { font-size: 1.25em; }
+        .prose h3 { font-size: 1.1em; }
+        .prose strong { color: #fff; font-weight: 600; }
+        .prose ul { list-style-type: disc; padding-left: 1.5em; margin-bottom: 1em; }
+        .prose ol { list-style-type: decimal; padding-left: 1.5em; margin-bottom: 1em; }
+        .prose li { margin-bottom: 0.5em; }
+        .prose code { 
+            font-family: 'JetBrains Mono', monospace; 
+            background: rgba(255, 255, 255, 0.1); 
+            padding: 0.2em 0.4em; 
+            border-radius: 0.3em; 
+            font-size: 0.85em; 
+            color: #e2e8f0;
+        }
+        .prose pre { 
+            background: #0f172a; 
+            padding: 1.25em; 
+            border-radius: 1em; 
+            overflow-x: auto; 
+            margin: 1em 0; 
+            border: 1px solid rgba(255, 255, 255, 0.1); 
+        }
+        .prose pre code { 
+            background: transparent; 
+            padding: 0; 
+            color: #a5b4fc; 
+            font-size: 0.9em;
+        }
+        .prose blockquote {
+            border-left: 3px solid #6366f1;
+            padding-left: 1em;
+            font-style: italic;
+            color: #94a3b8;
+            margin: 1em 0;
+        }
+    </style>
+</head>
+<body class="overflow-hidden">
+    <div class="gemini-mesh"></div>
+    
+    <div id="app" class="flex h-screen w-full">
+        <!-- Sidebar -->
+        <aside class="hidden lg:flex w-72 flex-shrink-0 border-r border-white/5 bg-[#131314]/50 backdrop-blur-xl flex-col z-30">
+            <div class="p-6 flex flex-col h-full">
+                <div class="flex items-center gap-3 mb-10">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#4285f4] to-[#9b72cb] flex items-center justify-center shadow-lg">
+                        <i data-lucide="zap" class="text-white w-5 h-5"></i>
+                    </div>
+                    <span class="text-xl font-bold tracking-tight text-white">Nexus<span class="text-indigo-400">AI</span></span>
+                </div>
+
+                <button onclick="window.location.reload()" class="flex items-center gap-3 px-4 py-3 rounded-2xl bg-[#1e1f20] hover:bg-[#28292a] border border-white/5 transition-all text-sm font-medium mb-8">
+                    <i data-lucide="plus" class="w-4 h-4"></i> New Chat
+                </button>
+
+                <div class="flex-1 space-y-4">
+                    <div class="text-[10px] font-bold text-slate-500 uppercase tracking-widest px-2">System Status</div>
+                    <div class="p-4 rounded-2xl bg-indigo-500/5 border border-indigo-500/10">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                            <span class="text-xs font-semibold text-indigo-300">Backend Connected</span>
+                        </div>
+                        <p class="text-[10px] text-slate-500 leading-relaxed">Model: gemini-2.5-flash-preview</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col relative h-full">
+            <header class="h-16 flex items-center justify-between px-8 border-b border-white/5 bg-[#0e0e10]/50 backdrop-blur-md z-20">
+                <div class="flex items-center gap-4">
+                    <div class="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">
+                        Nexus Core v2.5
+                    </div>
+                </div>
+            </header>
+
+            <!-- Messages -->
+            <div id="scroll-area" class="flex-1 overflow-y-auto no-scrollbar">
+                <div id="chat-container" class="max-w-4xl mx-auto px-6 py-12 space-y-10">
+                    <!-- Initial State -->
+                    <div id="welcome-ui" class="text-center py-20 space-y-8">
+                        <h1 class="text-5xl font-bold text-white tracking-tight">
+                            Quantum <span class="bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">Intelligence</span>
+                        </h1>
+                        <p class="text-slate-400 max-w-md mx-auto leading-relaxed">Your neural interface to the world's most advanced language models.</p>
+                        <div class="flex flex-wrap justify-center gap-3">
+                            <button onclick="quickPrompt('Draft a professional email about a project delay')" class="px-5 py-3 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all text-sm">Draft an email</button>
+                            <button onclick="quickPrompt('Write a Python script for web scraping')" class="px-5 py-3 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all text-sm">Code a scraper</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input Box -->
+            <div class="p-6 bg-gradient-to-t from-[#0e0e10] to-transparent">
+                <div class="max-w-4xl mx-auto relative">
+                    <!-- Thinking Indicator -->
+                    <div id="loader" class="hidden absolute -top-12 left-6 flex items-center gap-3 px-4 py-2 rounded-full bg-indigo-500/10 border border-indigo-500/20 backdrop-blur-md">
+                        <div class="flex gap-1">
+                            <div class="thought-dot"></div>
+                            <div class="thought-dot" style="animation-delay: 0.2s"></div>
+                            <div class="thought-dot" style="animation-delay: 0.4s"></div>
+                        </div>
+                        <span class="text-[10px] font-bold text-indigo-400 uppercase tracking-tighter mono">Neural Processing...</span>
+                    </div>
+
+                    <form id="nexus-form" class="ai-card flex flex-col p-2 focus-within:border-indigo-500/30 transition-all shadow-2xl">
+                        <textarea id="prompt-input" rows="1" placeholder="Type your message..." 
+                            class="w-full bg-transparent p-4 outline-none text-white placeholder-slate-500 resize-none max-h-60" required></textarea>
+                        <div class="flex items-center justify-between px-2 pb-2">
+                            <div class="flex gap-1">
+                                <button type="button" class="p-2 text-slate-500 hover:text-white transition-colors"><i data-lucide="image" class="w-5 h-5"></i></button>
+                                <button type="button" class="p-2 text-slate-500 hover:text-white transition-colors"><i data-lucide="paperclip" class="w-5 h-5"></i></button>
+                            </div>
+                            <button id="submit-btn" type="submit" class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center hover:bg-indigo-500 transition-all shadow-lg shadow-indigo-600/20">
+                                <i data-lucide="arrow-up" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                    </form>
+                    <p class="text-[10px] text-center text-slate-600 mt-4 uppercase tracking-[0.2em]">End-to-end Encrypted Processing</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        lucide.createIcons();
+        const form = document.getElementById('nexus-form');
+        const input = document.getElementById('prompt-input');
+        const container = document.getElementById('chat-container');
+        const scrollArea = document.getElementById('scroll-area');
+        const loader = document.getElementById('loader');
+        const welcome = document.getElementById('welcome-ui');
+
+        input.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = (this.scrollHeight) + 'px';
+        });
+
+        function quickPrompt(text) {
+            input.value = text;
+            input.dispatchEvent(new Event('input'));
+            form.dispatchEvent(new Event('submit'));
+        }
+
+        async function fetchWithRetry(prompt, retries = 5) {
+            const delays = [1000, 2000, 4000, 8000, 16000];
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch('/chat', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ message: prompt })
+                    });
+                    if (response.ok) return await response.json();
+                    if (![429, 500, 502, 503, 504].includes(response.status)) break;
+                } catch (e) {}
+                if (i < retries - 1) await new Promise(r => setTimeout(r, delays[i]));
+            }
+            throw new Error("Network saturation. Please try again.");
+        }
+
+        function createMessage(role, content) {
+            const isUser = role === 'user';
+            const div = document.createElement('div');
+            div.className = `flex w-full ${isUser ? 'justify-end' : 'justify-start animate-in fade-in slide-in-from-bottom-2 duration-700'}`;
+            
+            // Only parse Markdown for AI responses
+            const formattedContent = isUser ? content : marked.parse(content);
+            
+            const htmlStructure = isUser 
+                ? `<div class="bg-indigo-600 text-white px-5 py-3 rounded-2xl rounded-tr-sm max-w-[80%] shadow-xl shadow-indigo-900/10 border border-white/10">${formattedContent}</div>`
+                : `<div class="ai-card ai-border-glow p-6 max-w-[90%] space-y-4">
+                    <div class="flex items-center gap-2 mb-2 pb-2 border-b border-white/5">
+                        <div class="w-6 h-6 rounded-full bg-gradient-to-tr from-[#4285f4] to-[#9b72cb] flex items-center justify-center">
+                            <i data-lucide="sparkles" class="text-white w-3 h-3"></i>
+                        </div>
+                        <span class="text-[10px] font-bold text-slate-400 tracking-widest uppercase">Nexus Intelligence</span>
+                    </div>
+                    <div class="prose message-body">${formattedContent}</div>
+                   </div>`;
+
+            div.innerHTML = htmlStructure;
+            container.appendChild(div);
+            lucide.createIcons();
+            scrollArea.scrollTo({ top: scrollArea.scrollHeight, behavior: 'smooth' });
+            return div;
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const prompt = input.value.trim();
+            if (!prompt) return;
+
+            if (welcome) welcome.remove();
+            createMessage('user', prompt);
+            input.value = '';
+            input.style.height = 'auto';
+            loader.classList.remove('hidden');
+
+            try {
+                const data = await fetchWithRetry(prompt);
+                loader.classList.add('hidden');
+                // Directly rendering the formatted markdown instead of typing char-by-char
+                // This prevents the "clumsy" broken format look.
+                createMessage('assistant', data.response);
+            } catch (err) {
+                loader.classList.add('hidden');
+                createMessage('assistant', `**Error:** ${err.message}`);
+            }
+        });
+    </script>
+</body>
+</html>
